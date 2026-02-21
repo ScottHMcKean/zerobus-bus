@@ -1,0 +1,66 @@
+bundle:
+  name: zerobus-bus
+
+variables:
+  catalog:
+    default: shm
+  schema:
+    default: bus
+
+resources:
+  pipelines:
+    silver_pipeline:
+      name: zerobus-silver-pipeline
+      catalog: ${var.catalog}
+      target: ${var.schema}
+      development: true
+      continuous: true
+      channel: PREVIEW
+      serverless: true
+      libraries:
+        - notebook:
+            path: ./notebooks/04_silver_pipeline.py
+
+  jobs:
+    setup_bronze:
+      name: zerobus-setup-bronze
+      tasks:
+        - task_key: create_bronze_tables
+          notebook_task:
+            notebook_path: ./notebooks/01_create_bronze_tables.py
+
+    ingest_vehicle_positions:
+      name: zerobus-ingest-vehicle-positions
+      tasks:
+        - task_key: ingest_vp
+          notebook_task:
+            notebook_path: ./notebooks/02_ingest_vehicle_positions.py
+
+    ingest_trip_updates:
+      name: zerobus-ingest-trip-updates
+      tasks:
+        - task_key: ingest_tu
+          notebook_task:
+            notebook_path: ./notebooks/03_ingest_trip_updates.py
+
+    gold_refresh:
+      name: zerobus-gold-refresh
+      tasks:
+        - task_key: weekly_summary
+          notebook_task:
+            notebook_path: ./notebooks/05_gold_weekly_summary.py
+        - task_key: anomaly_detection
+          depends_on:
+            - task_key: weekly_summary
+          notebook_task:
+            notebook_path: ./notebooks/06_gold_anomaly_detection.py
+        - task_key: route_history
+          depends_on:
+            - task_key: weekly_summary
+          notebook_task:
+            notebook_path: ./notebooks/07_gold_route_history.py
+
+targets:
+  dev:
+    mode: development
+    default: true

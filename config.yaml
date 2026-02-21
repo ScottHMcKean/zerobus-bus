@@ -1,0 +1,4 @@
+catalog: shm
+schema: bus
+# ZeroBUS server endpoint: <workspace-id>.zerobus.<region>.<domain>
+zerobus_endpoint: "https://984752964297111.zerobus.eastus2.azuredatabricks.net"

@@ -232,19 +232,23 @@ def build_trip_update_row(
                 else None
             ),
             "stop_time_update": stop_time_updates,
-            "timestamp": ts_iso(tu.timestamp) if tu.HasField("timestamp") else None,
+            "timestamp": (
+                unix_to_epoch_micros(tu.timestamp) if tu.HasField("timestamp") else None
+            ),
             "delay": tu.delay if tu.HasField("delay") else None,
         }
 
-    header_ts = ts_iso(header.timestamp) if header.HasField("timestamp") else None
+    header_ts = (
+        unix_to_epoch_micros(header.timestamp) if header.HasField("timestamp") else None
+    )
 
     return {
         "file_id": file_id,
         "entity_id": entity.id,
         "entity_idx": entity_idx,
-        "ingested_at_utc": ingestion_time.isoformat(),
-        "ingestion_date": ingestion_time.date().isoformat(),
-        "processed_at_utc": now.isoformat(),
+        "ingested_at_utc": to_epoch_micros(ingestion_time),
+        "ingestion_date": to_epoch_days(ingestion_time),
+        "processed_at_utc": to_epoch_micros(now),
         "http_status_code": 200,
         "http_elapsed_ms": None,
         "pb_path": None,
@@ -301,20 +305,23 @@ def ingest_once():
     return len(rows)
 
 
-RUN_DURATION_SECONDS = int(os.environ.get("RUN_DURATION_SECONDS", "300"))
+RUN_DURATION_SECONDS = int(os.environ.get("RUN_DURATION_SECONDS", "7200"))
 logger.info(
     f"Starting ingestion to {TABLE} every {INTERVAL}s for {RUN_DURATION_SECONDS}s"
 )
 _start = time.time()
 _total = 0
-while (time.time() - _start) < RUN_DURATION_SECONDS:
-    try:
-        _total += ingest_once()
-    except KeyboardInterrupt:
-        break
-    except Exception as e:
-        logger.error(f"Ingestion error: {e}")
-    time.sleep(INTERVAL)
-
-stream.close()
-logger.info(f"Done. Ingested {_total} rows in {time.time() - _start:.0f}s")
+try:
+    while (time.time() - _start) < RUN_DURATION_SECONDS:
+        try:
+            _total += ingest_once()
+        except KeyboardInterrupt:
+            break
+        except Exception as e:
+            logger.error(f"Ingestion error: {e}", exc_info=True)
+        time.sleep(INTERVAL)
+except Exception as e:
+    logger.error(f"Fatal loop error: {e}", exc_info=True)
+finally:
+    stream.close()
+    logger.info(f"Done. Ingested {_total} rows in {time.time() - _start:.0f}s")

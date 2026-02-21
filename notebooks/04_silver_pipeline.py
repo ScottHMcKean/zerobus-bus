@@ -15,7 +15,7 @@ from pyspark.sql.functions import (
     max as spark_max,
     min as spark_min,
     count,
-    countDistinct,
+    approx_count_distinct,
     first,
     last,
     lit,
@@ -194,7 +194,7 @@ def silver_route_5min_delay():
             avg(col("payload.trip_update.delay")).alias("avg_delay_seconds"),
             spark_max(col("payload.trip_update.delay")).alias("max_delay_seconds"),
             spark_min(col("payload.trip_update.delay")).alias("min_delay_seconds"),
-            countDistinct(col("payload.trip_update.trip.trip_id")).alias(
+            approx_count_distinct(col("payload.trip_update.trip.trip_id")).alias(
                 "active_trips"
             ),
             count("*").alias("update_count"),

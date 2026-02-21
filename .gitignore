@@ -11,3 +11,6 @@ build/
 .pytest_cache/
 .mypy_cache/
 .build/
+
+.cursor/
+.ai-dev-kit/
